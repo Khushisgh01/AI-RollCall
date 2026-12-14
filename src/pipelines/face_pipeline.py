@@ -52,21 +52,20 @@ def get_trained_model():
             X.append(np.array(embedding))
             y.append(student.get('student_id'))
 
-    if len(X) ==0:
+    if len(X) == 0:
         return 0
-    
+
+    # SVM needs at least two classes. One enrolled student still works via nearest embedding.
+    if len(set(y)) < 2:
+        return {'clf': None, 'X': X, "y": y}
+
     clf = SVC(kernel='linear', probability=True, class_weight='balanced')
-
-    try:
-        clf.fit(X, y)
-    except ValueError:
-        pass
-
-    return {'clf': clf, 'X':X, "y":y}
+    clf.fit(X, y)
+    return {'clf': clf, 'X': X, "y": y}
 
 
 def train_classifier():
-    st.cache_resource.clear()
+    get_trained_model.clear()
     model_data = get_trained_model()
     return bool(model_data)
 
@@ -88,8 +87,8 @@ def predict_attendance(class_image_np):
     all_students = sorted(list(set(y_train)))
 
     for encoding in encodings:
-        if len(all_students)>= 2:
-            predicted_id= int(clf.predict([encoding])[0])
+        if clf is not None and len(all_students) >= 2:
+            predicted_id = int(clf.predict([encoding])[0])
         else:
             predicted_id = int(all_students[0])
 
