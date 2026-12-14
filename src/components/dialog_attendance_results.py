@@ -1,7 +1,7 @@
 import streamlit as st
 
 from src.database.db import create_attendance
-from src.ui.theme import show_info, show_success, show_error
+from src.ui.theme import show_info, show_success, show_error, queue_celebration
 
 
 def _toggle_key(student_id, index):
@@ -79,6 +79,7 @@ def _save_attendance_review(logs):
             log["is_present"] = bool(st.session_state[key])
     try:
         create_attendance(logs)
+        queue_celebration()
         show_success("Attendance saved.")
         _clear_attendance_review()
         st.rerun()

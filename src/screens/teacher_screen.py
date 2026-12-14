@@ -2,8 +2,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
-from src.ui.base_layout import style_background_dashboard, style_base_layout
 from src.ui.theme import (
+    inject_theme,
     open_image_rgb,
     escape_html,
     reset_user_session,
@@ -13,6 +13,8 @@ from src.ui.theme import (
     show_success,
     show_error,
     show_warning,
+    empty_state,
+    queue_celebration,
 )
 from src.components.header import header_dashboard
 from src.components.footer import footer_dashboard
@@ -33,174 +35,11 @@ from src.components.dialog_attendance_results import attendance_result_dialog
 from src.database.config import supabase
 from src.components.dialog_voice_attendance import voice_attendance_dialog
 
-TEACHER_STYLES = """
-<style>
-@keyframes dashIn {
-    from { opacity: 0; transform: translateY(16px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.welcome-teacher {
-    background: linear-gradient(135deg, #5865F2 0%, #7c3aed 60%, #EB459E 100%);
-    border-radius: 20px;
-    padding: 20px 24px;
-    color: white;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    box-shadow: 0 8px 30px rgba(88,101,242,0.25);
-    animation: dashIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
-}
-.welcome-teacher .wt-icon {
-    width: 48px; height: 48px;
-    background: rgba(255,255,255,0.2);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.4rem;
-    flex-shrink: 0;
-}
-.wt-name {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 1.05rem;
-}
-.wt-role {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78rem;
-    opacity: 0.7;
-    margin-top: 2px;
-}
-
-.tab-section {
-    background: white;
-    border-radius: 20px;
-    padding: 6px;
-    display: flex;
-    gap: 4px;
-    box-shadow: 0 2px 12px rgba(88,101,242,0.08);
-    border: 1px solid rgba(88,101,242,0.08);
-    margin: 1rem 0;
-}
-
-.attendance-action-card {
-    background: white;
-    border-radius: 20px;
-    padding: 24px;
-    border: 1px solid rgba(88,101,242,0.1);
-    box-shadow: 0 4px 20px rgba(88,101,242,0.07);
-    margin-bottom: 1rem;
-    animation: dashIn 0.4s ease both;
-}
-
-.photos-grid-header {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 1rem;
-    color: #1a1a2e;
-    margin: 1.5rem 0 0.75rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.photo-count-badge {
-    background: linear-gradient(135deg, #5865F2, #EB459E);
-    color: white;
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 2px 9px;
-    border-radius: 20px;
-}
-
-.stats-row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin: 1rem 0;
-}
-.stat-card {
-    flex: 1;
-    min-width: 120px;
-    background: white;
-    border-radius: 16px;
-    padding: 16px 20px;
-    border: 1px solid rgba(88,101,242,0.1);
-    box-shadow: 0 2px 12px rgba(88,101,242,0.06);
-    text-align: center;
-}
-.stat-value {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 1.8rem;
-    background: linear-gradient(135deg, #5865F2, #EB459E);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    line-height: 1;
-    margin-bottom: 4px;
-}
-.stat-label {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78rem;
-    color: #9ca3c4;
-    font-weight: 500;
-}
-
-.auth-card {
-    background: white;
-    border-radius: 28px;
-    padding: 36px 32px;
-    border: 1px solid rgba(88,101,242,0.1);
-    box-shadow: 0 8px 40px rgba(88,101,242,0.08);
-    margin: 1.5rem 0;
-    animation: dashIn 0.5s ease both;
-}
-.auth-title {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 1.5rem;
-    color: #1a1a2e;
-    margin: 0 0 4px;
-}
-.auth-sub {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.88rem;
-    color: #9ca3c4;
-    margin: 0 0 1.5rem;
-}
-
-.empty-state {
-    text-align: center;
-    padding: 3rem 2rem;
-    background: white;
-    border-radius: 20px;
-    border: 1px solid rgba(88,101,242,0.08);
-    margin-top: 1rem;
-}
-.empty-icon { font-size: 3rem; margin-bottom: 12px; }
-.empty-title {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    color: #1a1a2e;
-    font-size: 1.05rem;
-}
-.empty-desc {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.85rem;
-    color: #6b7280;
-    margin-top: 4px;
-}
-</style>
-"""
-
-
 def teacher_screen():
     """
     Routes between teacher login, register, and the logged-in dashboard.
     """
-    style_background_dashboard()
-    style_base_layout()
-    st.markdown(TEACHER_STYLES, unsafe_allow_html=True)
+    inject_theme("dashboard")
 
     if "teacher_data" in st.session_state:
         teacher_dashboard()
@@ -350,13 +189,7 @@ def teacher_tab_take_attendance():
     subjects = get_teacher_subjects(teacher_id)
 
     if not subjects:
-        st.markdown("""
-            <div class="empty-state">
-                <div class="empty-icon">📚</div>
-                <div class="empty-title">No subjects created yet</div>
-                <div class="empty-desc">Go to the Subjects tab to create your first subject</div>
-            </div>
-        """, unsafe_allow_html=True)
+        empty_state("📚", "No subjects created yet", "Go to the Subjects tab to create your first subject")
         return
 
     st.markdown("""
@@ -543,13 +376,7 @@ def teacher_tab_manage_subjects():
                 share_subject_dialog(sub["name"], sub["subject_code"])
             st.space()
     else:
-        st.markdown("""
-            <div class="empty-state">
-                <div class="empty-icon">📝</div>
-                <div class="empty-title">No subjects yet</div>
-                <div class="empty-desc">Click "Create New Subject" to get started</div>
-            </div>
-        """, unsafe_allow_html=True)
+        empty_state("📝", "No subjects yet", 'Click "Create New Subject" to get started')
 
 
 def teacher_tab_attendance_records():
@@ -566,13 +393,7 @@ def teacher_tab_attendance_records():
     records = get_attendance_for_teacher(teacher_id)
 
     if not records:
-        st.markdown("""
-            <div class="empty-state">
-                <div class="empty-icon">📋</div>
-                <div class="empty-title">No records yet</div>
-                <div class="empty-desc">Take attendance first to see records here</div>
-            </div>
-        """, unsafe_allow_html=True)
+        empty_state("📋", "No records yet", "Take attendance first to see records here")
         return
 
     students = get_all_students() or []
@@ -678,6 +499,7 @@ def teacher_screen_login():
                 if not teacher_username or not teacher_pass:
                     show_warning("Please enter both username and password.")
                 elif login_teacher(teacher_username, teacher_pass):
+                    queue_celebration()
                     show_success("Welcome back!")
                     st.rerun()
                 else:

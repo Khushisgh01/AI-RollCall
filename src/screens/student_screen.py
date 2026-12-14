@@ -1,8 +1,8 @@
 import streamlit as st
 import numpy as np
 
-from src.ui.base_layout import style_background_dashboard, style_base_layout
 from src.ui.theme import (
+    inject_theme,
     open_image_rgb,
     fingerprint_file,
     escape_html,
@@ -11,6 +11,8 @@ from src.ui.theme import (
     show_error,
     show_warning,
     show_info,
+    empty_state,
+    queue_celebration,
 )
 from src.components.header import header_dashboard
 from src.components.footer import footer_dashboard
@@ -25,78 +27,6 @@ from src.database.db import (
 )
 from src.components.dialog_enroll import enroll_dialog
 from src.components.subject_card import subject_card
-
-STUDENT_STYLES = """
-<style>
-@keyframes welcomeIn {
-    from { opacity: 0; transform: scale(0.9); }
-    to   { opacity: 1; transform: scale(1); }
-}
-.welcome-banner {
-    background: linear-gradient(135deg, #5865F2 0%, #7c3aed 50%, #EB459E 100%);
-    border-radius: 20px;
-    padding: 20px 24px;
-    color: white;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 1rem;
-    box-shadow: 0 8px 30px rgba(88,101,242,0.25);
-    animation: welcomeIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
-}
-.welcome-avatar {
-    width: 48px; height: 48px;
-    background: rgba(255,255,255,0.2);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.4rem;
-    flex-shrink: 0;
-}
-.welcome-name {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 1.1rem;
-    margin: 0;
-}
-.welcome-sub {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.8rem;
-    opacity: 0.75;
-    margin: 2px 0 0;
-}
-.scan-hint {
-    background: linear-gradient(135deg, rgba(88,101,242,0.06), rgba(235,69,158,0.04));
-    border: 1px solid rgba(88,101,242,0.12);
-    border-radius: 16px;
-    padding: 16px 20px;
-    text-align: center;
-    margin: 1rem 0;
-}
-.scan-hint-icon { font-size: 2rem; margin-bottom: 6px; }
-.scan-hint-text {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.88rem;
-    color: #5865F2;
-    font-weight: 500;
-}
-.section-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 1.5rem 0 0.5rem;
-}
-.section-pill {
-    background: linear-gradient(135deg, #5865F2, #EB459E);
-    color: white;
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
-    font-size: 0.75rem;
-    padding: 3px 10px;
-    border-radius: 20px;
-    letter-spacing: 0.05em;
-}
-</style>
-"""
 
 
 def _scan_login_photo(photo_source):
@@ -135,8 +65,6 @@ def student_dashboard():
     How it works: loads enrollments and attendance, draws cards, and requires a
     second confirm tap before unenroll actually deletes the row.
     """
-    st.markdown(STUDENT_STYLES, unsafe_allow_html=True)
-
     student_data = st.session_state.student_data
     student_id = student_data["student_id"]
     safe_name = escape_html(student_data["name"])
@@ -187,13 +115,7 @@ def student_dashboard():
             stats_map[sid]["attended"] += 1
 
     if not subjects:
-        st.markdown("""
-            <div style="text-align:center; padding: 3rem; background: white; border-radius: 20px; border: 1px solid rgba(88,101,242,0.1)">
-                <div style="font-size:3rem; margin-bottom:12px">📚</div>
-                <div style="font-family:'Syne',sans-serif; font-weight:700; color:#1a1a2e; font-size:1.1rem">No subjects yet</div>
-                <div style="font-family:'DM Sans',sans-serif; color:#6b7280; font-size:0.88rem; margin-top:4px">Enroll in a subject using the button above</div>
-            </div>
-        """, unsafe_allow_html=True)
+        empty_state("📚", "No subjects yet", "Enroll in a subject using the button above")
     else:
         cols = st.columns(2)
         for i, sub_node in enumerate(subjects):
@@ -250,9 +172,7 @@ def student_screen():
     How it works: if student_data is in session, the dashboard is shown.
     Otherwise the camera login and optional registration form are shown.
     """
-    style_background_dashboard()
-    style_base_layout()
-    st.markdown(STUDENT_STYLES, unsafe_allow_html=True)
+    inject_theme("dashboard")
 
     if "student_data" in st.session_state:
         student_dashboard()
@@ -304,6 +224,7 @@ def student_screen():
                 st.session_state.is_logged_in = True
                 st.session_state.user_role = "student"
                 st.session_state.student_data = student
+                queue_celebration()
                 show_success(f"Welcome back, {student['name']}!")
                 st.rerun()
             else:
@@ -391,6 +312,7 @@ def _registration_form(photo_source):
                     st.session_state.is_logged_in = True
                     st.session_state.user_role = "student"
                     st.session_state.student_data = response_data[0]
+                    queue_celebration()
                     show_success(f"Welcome to AI RollCall, {new_name.strip()}!")
                     st.rerun()
                 else:

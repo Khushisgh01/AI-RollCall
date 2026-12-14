@@ -7,6 +7,7 @@ from src.ui.theme import (
     show_warning,
     show_success,
     show_error,
+    queue_celebration,
 )
 
 
@@ -67,5 +68,6 @@ def enroll_dialog():
             return
 
         enroll_student_to_subject(student_id, subject["subject_id"])
+        queue_celebration()
         show_success("Successfully enrolled!")
         st.rerun()
