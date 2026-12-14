@@ -98,9 +98,20 @@ def _clear_attendance_review():
     st.session_state.voice_results_subject_id = None
     st.session_state.attendance_images = []
     st.session_state.attendance_photo_fingerprints = []
+    st.session_state.show_attendance_review = False
+    st.session_state.attendance_review_df = None
+    st.session_state.attendance_review_logs = None
+    st.session_state.show_voice_dialog = False
 
 
-@st.dialog("Attendance Reports")
+def _dismiss_attendance_review():
+    """
+    Closes the review modal without saving. Photos stay so the teacher can run analysis again.
+    """
+    st.session_state.show_attendance_review = False
+
+
+@st.dialog("Attendance Reports", on_dismiss=_dismiss_attendance_review)
 def attendance_result_dialog(df, logs):
     """
     Opens the review UI in a modal after face analysis finishes.

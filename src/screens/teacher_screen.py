@@ -258,7 +258,8 @@ def teacher_tab_take_attendance():
             ):
                 st.session_state.pending_voice_analysis = selected_subject_id
             else:
-                voice_attendance_dialog(selected_subject_id)
+                st.session_state.show_voice_dialog = True
+                st.session_state.voice_dialog_subject_id = selected_subject_id
 
     if st.session_state.get("pending_face_analysis") == selected_subject_id:
         if _confirm_repeat_today(selected_subject_id, "pending_face_analysis"):
@@ -266,7 +267,18 @@ def teacher_tab_take_attendance():
 
     if st.session_state.get("pending_voice_analysis") == selected_subject_id:
         if _confirm_repeat_today(selected_subject_id, "pending_voice_analysis"):
-            voice_attendance_dialog(selected_subject_id)
+            st.session_state.show_voice_dialog = True
+            st.session_state.voice_dialog_subject_id = selected_subject_id
+
+    if st.session_state.get("show_voice_dialog"):
+        voice_subject_id = st.session_state.get("voice_dialog_subject_id", selected_subject_id)
+        voice_attendance_dialog(voice_subject_id)
+
+    if st.session_state.get("show_attendance_review"):
+        attendance_result_dialog(
+            st.session_state.get("attendance_review_df"),
+            st.session_state.get("attendance_review_logs"),
+        )
 
 
 def _run_face_analysis(selected_subject_id):
@@ -303,7 +315,9 @@ def _run_face_analysis(selected_subject_id):
         current_timestamp = now_utc_iso()
 
         for node in enrolled_students:
-            student = node["students"]
+            student = node.get("students")
+            if not student:
+                continue
             sources = all_detected_ids.get(int(student["student_id"]), [])
             is_present = len(sources) > 0
             results.append({
@@ -319,7 +333,9 @@ def _run_face_analysis(selected_subject_id):
                 "is_present": bool(is_present),
             })
 
-        attendance_result_dialog(pd.DataFrame(results), attendance_to_log)
+        st.session_state.attendance_review_df = pd.DataFrame(results)
+        st.session_state.attendance_review_logs = attendance_to_log
+        st.session_state.show_attendance_review = True
 
 
 def teacher_tab_manage_subjects():
@@ -337,7 +353,10 @@ def teacher_tab_manage_subjects():
         """, unsafe_allow_html=True)
     with col2:
         if st.button("+ Create New Subject", width="stretch", type="primary"):
-            create_subject_dialog(teacher_id)
+            st.session_state.show_create_subject_dialog = True
+
+    if st.session_state.get("show_create_subject_dialog"):
+        create_subject_dialog(teacher_id)
 
     subjects = get_teacher_subjects(teacher_id)
 
@@ -373,10 +392,18 @@ def teacher_tab_manage_subjects():
                 stats=stats,
             )
             if st.button("🔗 Share Code", key=f"share_{sub['subject_code']}", type="secondary"):
-                share_subject_dialog(sub["name"], sub["subject_code"])
+                st.session_state.show_share_dialog = True
+                st.session_state.share_subject_name = sub["name"]
+                st.session_state.share_subject_code = sub["subject_code"]
             st.space()
     else:
         empty_state("📝", "No subjects yet", 'Click "Create New Subject" to get started')
+
+    if st.session_state.get("show_share_dialog"):
+        share_subject_dialog(
+            st.session_state.get("share_subject_name", ""),
+            st.session_state.get("share_subject_code", ""),
+        )
 
 
 def teacher_tab_attendance_records():

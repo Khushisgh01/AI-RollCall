@@ -16,6 +16,7 @@ def _clear_voice_attendance_results():
     """
     st.session_state.voice_attendance_results = None
     st.session_state.voice_results_subject_id = None
+    st.session_state.show_voice_dialog = False
 
 
 @st.dialog("Voice Attendance", on_dismiss=_clear_voice_attendance_results)
@@ -70,7 +71,7 @@ def _run_voice_analysis(selected_subject_id, audio_data):
         candidates_dict = {
             s["students"]["student_id"]: s["students"]["voice_embedding"]
             for s in enrolled_students
-            if s["students"].get("voice_embedding")
+            if s.get("students") and s["students"].get("voice_embedding")
         }
 
         if not candidates_dict:
@@ -84,7 +85,9 @@ def _run_voice_analysis(selected_subject_id, audio_data):
         current_timestamp = now_utc_iso()
 
         for node in enrolled_students:
-            student = node["students"]
+            student = node.get("students")
+            if not student:
+                continue
             score = detected_scores.get(student["student_id"], 0.0)
             is_present = bool(score > 0)
 

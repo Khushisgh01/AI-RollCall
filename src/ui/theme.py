@@ -105,9 +105,9 @@ def open_image_rgb(source):
     and palette modes so face recognition always gets a 3-channel image.
     """
     image = source if isinstance(source, Image.Image) else Image.open(source)
-    image = ImageOps.exif_transpose(image)
-    if image is None:
-        image = Image.open(source)
+    transposed = ImageOps.exif_transpose(image)
+    if transposed is not None:
+        image = transposed
     return image.convert("RGB")
 
 
@@ -244,6 +244,16 @@ _SESSION_KEYS_TO_CLEAR = (
     "cam_snapshot_key",
     "last_cam_fingerprint",
     "last_upload_batch_sig",
+    "show_enroll_dialog",
+    "show_create_subject_dialog",
+    "show_share_dialog",
+    "share_subject_name",
+    "share_subject_code",
+    "show_voice_dialog",
+    "voice_dialog_subject_id",
+    "show_attendance_review",
+    "attendance_review_df",
+    "attendance_review_logs",
 )
 
 

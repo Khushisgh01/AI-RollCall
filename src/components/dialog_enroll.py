@@ -11,6 +11,10 @@ from src.ui.theme import (
 )
 
 
+def _close_enroll_dialog():
+    st.session_state.show_enroll_dialog = False
+
+
 def _find_subject_by_code(join_code):
     """
     Looks up a subject by join code, ignoring spaces and letter case.
@@ -19,7 +23,7 @@ def _find_subject_by_code(join_code):
     PostgREST ilike so "cs101" matches "CS101". Returns the first row or None.
     """
     code = normalize_join_code(join_code)
-    if not code:
+    if not code or supabase is None:
         return None
     pattern = ilike_exact_pattern(code)
     res = (
@@ -33,7 +37,7 @@ def _find_subject_by_code(join_code):
     return None
 
 
-@st.dialog("Enroll in Subject")
+@st.dialog("Enroll in Subject", on_dismiss=_close_enroll_dialog)
 def enroll_dialog():
     """
     Asks a student for a subject code and enrolls them when the code exists.
@@ -69,5 +73,6 @@ def enroll_dialog():
 
         enroll_student_to_subject(student_id, subject["subject_id"])
         queue_celebration()
+        st.session_state.show_enroll_dialog = False
         show_success("Successfully enrolled!")
         st.rerun()

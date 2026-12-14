@@ -37,6 +37,23 @@ def get_all_students():
     response = supabase.table('students').select("*").execute()
     return response.data
 
+
+def get_student_by_id(student_id):
+    # Looks up one student row by id. Tries the raw value, then int, so face-login ids still match.
+    if student_id is None:
+        return None
+    response = supabase.table('students').select("*").eq("student_id", student_id).execute()
+    if response.data:
+        return response.data[0]
+    try:
+        as_int = int(student_id)
+    except (TypeError, ValueError):
+        return None
+    if as_int == student_id:
+        return None
+    response = supabase.table('students').select("*").eq("student_id", as_int).execute()
+    return response.data[0] if response.data else None
+
 def create_student(new_name, face_embedding=None, voice_embedding=None):
     data = {'name': new_name, 'face_embedding':face_embedding, "voice_embedding": voice_embedding}
     response = supabase.table('students').insert(data).execute()
@@ -60,7 +77,7 @@ def get_teacher_subjects(teacher_id):
         sub['total_classes'] = unique_sessions
 
 
-        sub.pop('subject_student', None)
+        sub.pop('subject_students', None)
         sub.pop('attendance_logs', None)
 
     return subjects

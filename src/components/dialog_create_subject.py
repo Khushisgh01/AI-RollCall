@@ -4,7 +4,11 @@ from src.database.db import create_subject
 from src.ui.theme import normalize_join_code, show_success, show_error, show_warning
 
 
-@st.dialog("Create New Subject")
+def _close_create_subject_dialog():
+    st.session_state.show_create_subject_dialog = False
+
+
+@st.dialog("Create New Subject", on_dismiss=_close_create_subject_dialog)
 def create_subject_dialog(teacher_id):
     """
     Collects subject code, name, and section, then creates the subject.
@@ -24,6 +28,7 @@ def create_subject_dialog(teacher_id):
         if code and name and section:
             try:
                 create_subject(code, name, section, teacher_id)
+                st.session_state.show_create_subject_dialog = False
                 show_success("Subject created successfully.")
                 st.rerun()
             except Exception:

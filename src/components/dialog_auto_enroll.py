@@ -20,7 +20,7 @@ def _find_subject_by_code(join_code):
     uses ilike so the QR/link still works if the stored code uses different case.
     """
     code = normalize_join_code(join_code)
-    if not code:
+    if not code or supabase is None:
         return None
     pattern = ilike_exact_pattern(code)
     res = (
@@ -34,7 +34,16 @@ def _find_subject_by_code(join_code):
     return None
 
 
-@st.dialog("Quick Enrollment")
+def _dismiss_auto_enroll():
+    """
+    Drops the join-code from the URL when the quick-enroll dialog is closed with X.
+
+    How it works: if the query param stayed, the dialog would open again on every rerun.
+    """
+    st.query_params.clear()
+
+
+@st.dialog("Quick Enrollment", on_dismiss=_dismiss_auto_enroll)
 def auto_enroll_dialog(subject_code):
     """
     Offers one-tap enroll when a student opens a share link with a join code.

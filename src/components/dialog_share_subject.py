@@ -8,7 +8,11 @@ from src.ui.theme import escape_html, show_info
 APP_DOMAIN = "https://ai-rollcall-bykhushi-main.streamlit.app"
 
 
-@st.dialog("Share Class Link")
+def _close_share_dialog():
+    st.session_state.show_share_dialog = False
+
+
+@st.dialog("Share Class Link", on_dismiss=_close_share_dialog)
 def share_subject_dialog(subject_name, subject_code):
     """
     Shows a join URL and QR code students can scan to enroll.
